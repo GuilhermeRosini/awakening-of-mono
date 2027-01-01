@@ -21,6 +21,19 @@
   <a href="https://gamebanana.com/games/26776"><img src="docs_site/docs/assets/images/links/gamebanana.svg" alt="" width="18" align="absmiddle">&nbsp;GameBanana</a>
 </p>
 
+> ### Congratulations and thank you, Cylfox!
+>
+> This is a fork of [Awakening of Mono](https://github.com/awakening-of-mono/awakening-of-mono), created by
+> [Cylfox](https://github.com/cylfox). **All the credit for the port is theirs.** It runs much better for me than the game
+> did on PCSX2, and it already feels very complete. Thank you for making it, and for making it open source.
+>
+> I only want to add online co-op to it. That work builds on
+> [pull request #93](https://github.com/awakening-of-mono/awakening-of-mono/pull/93) by
+> [Dyeus-Phater](https://github.com/Dyeus-Phater): thank you too!
+>
+> For the original game, its releases and its community, go to the
+> [original project](https://github.com/awakening-of-mono/awakening-of-mono).
+
 **Shadow of the Colossus** (PlayStation 2) on Windows, Linux and Android, rebuilt from the original game's own code. Each
 function is read from the binary and ported to C++17. SDL2 and bgfx stand in for the console's hardware. The game plays
 as the original does, with enhancements and extras on top.
