@@ -81,9 +81,10 @@ game from start to end.
 
 ### How to play online
 
-Everyone needs their own copy of the game disc and the same version of this fork. There is no ready download here yet,
-so it has to be [built](docs_site/docs/contributing/building.md). The original project's releases do not include online
-co-op.
+Everyone needs their own copy of the game disc and the same version of this fork, from
+[its releases](https://github.com/GuilhermeRosini/awakening-of-mono/releases): the `.AppImage` for Linux, the `.zip` for
+Windows. The original project's releases do not include online co-op, and this fork does not update itself: a new version
+is downloaded here.
 
 1. With the game closed, set `online = 1` in the [settings file](docs_site/docs/play/saves.md#editing-the-settings-file).
 2. Start the game. The Online co-op window opens; Ctrl+O opens it again.
