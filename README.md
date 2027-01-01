@@ -94,6 +94,15 @@ is downloaded here.
 
 **Save your own game before you join: joining leaves it.**
 
+### Playing alone
+
+Online co-op is off unless you turn it on, and the game then plays as usual. Set `online = 0` to go back to it. Online
+games have saves of their own (`saves/online`), so your usual saves do not show while `online = 1`, and come back with
+`online = 0`. On Linux you can also leave the setting alone and start an online game with `AOM_ONLINE=1` in front of the
+program's name.
+
+### Codes and your privacy
+
 Only send codes to people you trust: they hold your internet address. A public server (Cloudflare's, unless you choose
 another) tells your computer that address; see [PRIVACY.md](PRIVACY.md). Some networks allow no direct connection, and
 then a relay has to be named in `online_server`.
