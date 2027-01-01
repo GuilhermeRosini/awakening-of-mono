@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
     check(encode("a\xFF\xC3") == "a%3F%3F", "encode a broken sequence");
 
     std::string u = crash(f, kCanonical, "bb2dab35");
-    check(u.rfind("https://github.com/awakening-of-mono/awakening-of-mono/issues/new?template=crash.yml&title=", 0) == 0, "base");
+    check(u.rfind("https://github.com/GuilhermeRosini/awakening-of-mono/issues/new?template=crash.yml&title=", 0) == 0, "base");
     check(value(u, "title") == "[Crash] EXCEPTION_ACCESS_VIOLATION in bossClimbUpdate [sig:bb2dab35]", "title");
     for (const auto& [id, text] : f)
         check(value(u, id.c_str()) == text, id.c_str());
@@ -157,7 +157,7 @@ int main(int argc, char** argv) {
               value(u, "hardware") == "<absent>",
           "mods");
 
-    check(search("6582d9b9") == "https://github.com/awakening-of-mono/awakening-of-mono/issues?q=is%3Aissue%206582d9b9", "search");
+    check(search("6582d9b9") == "https://github.com/GuilhermeRosini/awakening-of-mono/issues?q=is%3Aissue%206582d9b9", "search");
     check(search("6582d9b9&x").empty() && search("").empty(), "search refuses anything but a signature");
 
     std::printf(failed ? "%d failed\n" : "ok\n", failed);

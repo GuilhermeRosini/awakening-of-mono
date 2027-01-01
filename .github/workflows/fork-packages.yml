@@ -1,0 +1,85 @@
+# The packages of this fork, started by hand (Run workflow): test packages for Windows and Linux, as release.yml makes
+# them when it is started by hand. Nothing is published here.
+name: Fork packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    env:
+      AOM_VS: /c/Program Files/Microsoft Visual Studio/2022/Enterprise
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # The version comes from git describe, and the fork holds no tags.
+      - name: Fetch the original project's tags
+        run: git fetch --tags https://github.com/awakening-of-mono/awakening-of-mono.git
+
+      - name: Build
+        run: bash tools/package_windows.sh --m1 build
+
+      - name: Package
+        run: bash tools/package_windows.sh pack out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-windows
+          path: out/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the original project's tags
+        run: git fetch --tags https://github.com/awakening-of-mono/awakening-of-mono.git
+
+      - name: Prepare bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Make the Ubuntu 22.04 build folder
+        run: bash tools/package_linux.sh rootfs "$HOME/aom_rootfs"
+
+      - name: Build
+        run: bash tools/package_linux.sh build "$HOME/aom_rootfs" "$GITHUB_WORKSPACE" "$HOME/aom_build" 4
+
+      - name: Package
+        run: |
+          mkdir out
+          bash tools/package_linux.sh pack "$HOME/aom_build" "$GITHUB_WORKSPACE" out "$HOME/aom_rootfs"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-linux
+          path: |
+            out/*.AppImage
+            out/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0

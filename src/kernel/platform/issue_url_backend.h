@@ -13,7 +13,7 @@ namespace kernel {
 namespace platform {
 namespace issue_url {
 
-inline constexpr const char* kRepo = "awakening-of-mono/awakening-of-mono";  // owner/name, only here
+inline constexpr const char* kRepo = "GuilhermeRosini/awakening-of-mono";  // owner/name, only here
 inline const std::string kIssues = std::string("https://github.com/") + kRepo + "/issues";
 inline constexpr std::size_t kMaxUrl = 8192;
 
