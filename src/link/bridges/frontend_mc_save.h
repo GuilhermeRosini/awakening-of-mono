@@ -14,6 +14,9 @@ inline void aom_statsNewPlay();                      // ui/stats_triggers_backen
 namespace stats {
 inline void flush();  // ui/stats_backend.h
 }
+inline std::uint32_t aom_netSaveHash(std::int32_t slot);              // link/bridges/net_world.h
+inline void aom_netSaved(std::int32_t slot, std::uint32_t replaces);  // same
+inline void aom_netSaveLoaded(std::int32_t slot);                     // same
 namespace achievements {
 inline void clearTaint();  // ui/achievements_backend.h
 }
@@ -37,11 +40,12 @@ static std::int32_t aom_mcHostWorkSlot(std::int32_t work) {
 }
 
 // The records are bound to the save by its image in the card file, so they follow it.
-inline void kernel::mcHostSlotSaved(std::int32_t slot) {
+inline void kernel::mcHostSlotSaved(std::int32_t slot, std::uint32_t replaces) {
     ::gamecore::aom_coopSaveRecordWrite(slot);
     ::gamecore::saveCharacterWrite(slot);
     ::gamecore::aom_achievementsSaved();
     ::gamecore::stats::flush();
+    ::gamecore::aom_netSaved(slot, replaces);
 }
 
 // The handler words initgc hands initMcManager (GAMECORE 0x402093B8 / 0x402093C8).
@@ -50,13 +54,16 @@ inline int32_t kernel::mcHostCallHandler(std::uint32_t handler, int32_t work) {
     switch (::kernel::name_registry::functionOf(handler)) {
     case fn::gamecore::gStatMcSave: {
         const std::int32_t slot = aom_mcHostWorkSlot(work);
+        const std::uint32_t replaces = ::gamecore::aom_netSaveHash(slot);
         const std::int32_t r = ::gamecore::gStatMcSave(work);
         SDL_Log("[mc-host] save slot=%d result=%d image=0x%08x", slot, r, aom_mcHostImageHash());
         if (r == 0) {
-            if (::kernel::mcHostStage().on)
+            if (::kernel::mcHostStage().on) {
                 ::kernel::mcHostStage().savedSlot = slot;
-            else
-                ::kernel::mcHostSlotSaved(slot);
+                ::kernel::mcHostStage().replaces = replaces;
+            } else {
+                ::kernel::mcHostSlotSaved(slot, replaces);
+            }
         }
         return r;
     }
@@ -69,6 +76,7 @@ inline int32_t kernel::mcHostCallHandler(std::uint32_t handler, int32_t work) {
         if (r == 0) {
             ::aom::dbg::cutsceneTurboEndAtLoad();
             ::gamecore::aom_coopSaveRecordRead(slot);
+            ::gamecore::aom_netSaveLoaded(slot);
             ::gamecore::aom_recordsSaveLoaded();
             ::gamecore::saveCharacterLoaded(slot);
             ::gamecore::aom_statsNewPlay();

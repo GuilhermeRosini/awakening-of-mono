@@ -26,6 +26,11 @@ The game itself always runs at the same speed; these only change how many pictur
   Screen.
 - **VSync Off** shows each picture as soon as it is ready, which can tear; a timer then keeps the limit.
 
+`frame_queue` is not in Options: it is set in the settings file (see [Saves and settings](saves.md)). With `2`, the
+processor prepares the next picture while the graphics card draws, which leaves more time for the pictures in between;
+the controls can answer up to a picture later. `1` makes one picture at a time. Empty means `2` on Linux and `1`
+elsewhere.
+
 ## Graphics
 
 **Preset** sets the Graphics tab at once: **Original** (every enhancement off, as the game first looked),

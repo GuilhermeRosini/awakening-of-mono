@@ -36,6 +36,8 @@
 #include "kernel/platform/renderer_backend.h"
 #include "kernel/platform/net_selftest_backend.h"
 #include "kernel/platform/net_session_backend.h"
+#include "kernel/platform/net_online_backend.h"
+#include "kernel/platform/net_window_backend.h"
 #include "runtime.h"  // PS2 boot sequence + frame loop (KERNEL→MANAGER→GAMECORE)
 #if AOM_DEBUG_TOOLS
 #include "debug/ui/debug_menu_impl.h"  // PC debug menu Phase 1: out-of-line DebugUI accessor wiring
@@ -339,6 +341,7 @@ int main(int argc, char* argv[]) {
     }
     int winX = 0, winY = 0;
     kernel::platform::HostWindowBackend::initialPlace(savedSize, winW, winH, winX, winY);
+    kernel::platform::HostWindowBackend::shareScreen(winW, winH, winX, winY);
 #ifdef __ANDROID__
     // Without SDL_WINDOW_VULKAN, SDL on Android adds SDL_WINDOW_OPENGL and connects its own EGL surface to the
     // window, and then neither bgfx's Vulkan swapchain nor its EGL surface can connect. Headless (the shell exe) has
@@ -374,6 +377,11 @@ int main(int argc, char* argv[]) {
     // The vsync'd swap paces the frame (runtime.h dlSwap); one queued frame keeps that pacing
     // from buying input latency with the driver's default queue of three.
     binit.resolution.maxFrameLatency = 1;
+#if defined(__linux__) && !defined(__ANDROID__)
+    binit.resolution.maxFrameLatency = 2;
+#endif
+    if (const char* q = kernel::platform::setting("AOM_FRAME_QUEUE"); q && (*q == '1' || *q == '2'))
+        binit.resolution.maxFrameLatency = static_cast<uint8_t>(*q - '0');
 #ifdef __ANDROID__
     // Vulkan only (bgfx's GL renderer ignores it): with one frame in flight the Adreno GPU idles while the
     // next frame is recorded, its clock governor settles at 235-487 MHz and OP1 runs at 17-24 fps; two
@@ -510,7 +518,7 @@ int main(int argc, char* argv[]) {
                 runtime::hostPadsSync();
             // Host debug tools first (free-cam TAB, ImGui); a consumed event skips game input.
             if (aom::dbg::debugPadEvent(e) || aom::dbg::debugKeyWarningGate(e) ||
-                kernel::platform::modsHandleEvent(e) || aom::dbg::handleEvent(e))
+                kernel::platform::modsHandleEvent(e) || kernel::net::onlineHandleEvent(e) || aom::dbg::handleEvent(e))
                 continue;
 
             switch (e.type) {
@@ -534,7 +542,8 @@ int main(int argc, char* argv[]) {
                 break;
             case SDL_MOUSEBUTTONUP:
                 if (e.button.which != SDL_TOUCH_MOUSEID && !mouseCaptured && e.button.clicks == 1 &&
-                    !aom::dbg::debugOwnsMouse() && !kernel::platform::modsWindowOpen())
+                    !aom::dbg::debugOwnsMouse() && !kernel::platform::modsWindowOpen() &&
+                    !kernel::net::onlineWindowOpen())
                     captureAt = SDL_GetTicks() + 350;
                 break;
             case SDL_MOUSEWHEEL:
@@ -559,6 +568,7 @@ int main(int argc, char* argv[]) {
         }
 
         gamecore::aom_touchPadFrame(window, runtime::hostControllerPresent());
+        kernel::net::onlineHoldMouse();
         kernel::platform::hostMenuMouseSample(window);
 
         // The game window holds the mouse (camera, buttons, wheel) once clicked, unless a debug tool wants it.
@@ -572,7 +582,7 @@ int main(int argc, char* argv[]) {
 #else
             const bool freeCam = false;
 #endif
-            const bool modsUi = kernel::platform::modsWindowOpen();
+            const bool modsUi = kernel::platform::modsWindowOpen() || kernel::net::onlineWindowOpen();
             const bool want = mouseWanted && !headless && !hiddenWindow && !aom::dbg::debugOwnsMouse() && !modsUi &&
                               (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
             if (want != mouseCaptured && !freeCam)
@@ -632,6 +642,7 @@ int main(int argc, char* argv[]) {
             // the scheduler — not from here. frameBegin does PC-only setup.
             runtime::frameBegin();
             kernel::platform::modsUiBeginFrame(window);
+            kernel::net::onlineUiBeginFrame(window);
             aom::dbg::frameTimingMark(aom::dbg::FramePhase::Begin);
 
             runtime::gamecoreTick();
@@ -650,6 +661,7 @@ int main(int argc, char* argv[]) {
 #endif
             gamecore::aom_photoAlbumFrame();
             kernel::platform::perfOverlay::frame(window);
+            kernel::net::onlineUiDraw();
             kernel::platform::modsUiDraw();
             aom::dbg::frameTimingMark(aom::dbg::FramePhase::Tick);
 
@@ -704,6 +716,7 @@ int main(int argc, char* argv[]) {
 #ifdef __ANDROID__
     kernel::platform::androidShellWriteProfile();
 #endif
+    kernel::net::onlineLeave();
     kernel::platform::update::shutdown();
     kernel::platform::modsShutdown();
     kernel::platform::HostWindowBackend::get().saveGeometry();

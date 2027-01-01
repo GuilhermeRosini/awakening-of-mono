@@ -21,6 +21,19 @@
   <a href="https://gamebanana.com/games/26776"><img src="docs_site/docs/assets/images/links/gamebanana.svg" alt="" width="18" align="absmiddle">&nbsp;GameBanana</a>
 </p>
 
+> ### Congratulations and thank you, Cylfox!
+>
+> This is a fork of [Awakening of Mono](https://github.com/awakening-of-mono/awakening-of-mono), created by
+> [Cylfox](https://github.com/cylfox). **All the credit for the port is theirs.** It runs much better for me than the game
+> did on PCSX2, and it already feels very complete. Thank you for making it, and for making it open source.
+>
+> I only want to add online co-op to it. That work builds on
+> [pull request #93](https://github.com/awakening-of-mono/awakening-of-mono/pull/93) by
+> [Dyeus-Phater](https://github.com/Dyeus-Phater): thank you too!
+>
+> For the original game, its releases and its community, go to the
+> [original project](https://github.com/awakening-of-mono/awakening-of-mono).
+
 **Shadow of the Colossus** (PlayStation 2) on Windows, Linux and Android, rebuilt from the original game's own code. Each
 function is read from the binary and ported to C++17. SDL2 and bgfx stand in for the console's hardware. The game plays
 as the original does, with enhancements and extras on top.
@@ -47,6 +60,7 @@ All 10,686 functions on the project's list are ported or accounted for.
 
 - **Playing as Mono**, in Wander's place
 - **Split-screen co-op** for two players
+- **[Online co-op](#online-co-op)** for up to four players, in development
 - **Achievements**: the PlayStation 3 release's, and new secret ones
 - **Restored items** that the original never gives
 - **Boss Rush**: the sixteen colossi in one run
@@ -55,6 +69,33 @@ All 10,686 functions on the project's list are ported or accounted for.
 - **Photo mode**, with an album
 - **Skins** for Agro and the rider
 - **[Mod support](#mods)** (written in Lua)
+
+## Online co-op
+
+Up to four players, each on their own computer, play in the host's game and fight the same colossus. There is no game
+server: the players connect directly with codes they send each other.
+
+**It is in development.** So far this fork was tested with two copies of the game on one Linux computer: they connected,
+and both players were in the fight with the second colossus. It has not been tested over the internet yet, nor a whole
+game from start to end.
+
+### How to play online
+
+Everyone needs their own copy of the game disc and the same version of this fork. There is no ready download here yet,
+so it has to be [built](docs_site/docs/contributing/building.md). The original project's releases do not include online
+co-op.
+
+1. With the game closed, set `online = 1` in the [settings file](docs_site/docs/play/saves.md#editing-the-settings-file).
+2. Start the game. The Online co-op window opens; Ctrl+O opens it again.
+3. The host chooses **Host a game**, copies the invite and sends it to a friend, in a chat for example.
+4. The friend copies that invite, chooses **Join with the invite you copied** and sends the reply code back.
+5. The host copies the reply and chooses **Paste the reply**. Each further player gets an invite of their own.
+
+**Save your own game before you join: joining leaves it.**
+
+Only send codes to people you trust: they hold your internet address. A public server (Cloudflare's, unless you choose
+another) tells your computer that address; see [PRIVACY.md](PRIVACY.md). Some networks allow no direct connection, and
+then a relay has to be named in `online_server`.
 
 ## What you need
 

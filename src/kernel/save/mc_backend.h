@@ -115,10 +115,11 @@ inline const std::filesystem::path& mcHostBase() {
     return base;
 }
 
-// The folder holding the card: saves/, or saves/coop/ in the co-op session (its own card).
+// The folder holding the card: saves/, or saves/coop/ in the co-op session and saves/online/ with online on (cards of
+// their own).
 inline std::filesystem::path mcHostCardBase() {
     const std::filesystem::path base = mcHostBase();
-    return platform::coopSession() ? base / "coop" : base;
+    return platform::coopSession() ? base / "coop" : platform::onlineOn() ? base / "online" : base;
 }
 
 // The folder of save page `page`: saves/pageNN.
@@ -242,6 +243,7 @@ struct McHostStage {
     bool on = false;
     std::filesystem::path main, copy;
     std::int32_t savedSlot = -1;  // the slot whose image gStatMcSave wrote
+    std::uint32_t replaces = 0;   // aom_netSaveHash of that slot before it
 };
 inline McHostStage& mcHostStage() {
     static McHostStage s;
@@ -255,7 +257,7 @@ inline const std::filesystem::path& mcHostStaged(const std::filesystem::path& p)
 }
 
 // What follows a save of `slot` that is on the card: the host's own records of it (link/bridges/frontend_mc_save.h).
-inline void mcHostSlotSaved(std::int32_t slot);
+inline void mcHostSlotSaved(std::int32_t slot, std::uint32_t replaces);
 
 inline bool mcHostRestore();
 
@@ -428,7 +430,7 @@ inline void mcHostSaveEnd(int32_t* result) {
     mcHostSaveStep("the card file is in place");
     std::filesystem::remove(s.copy, ec);
     if (*result == kMcHostOk && s.savedSlot >= 0)
-        mcHostSlotSaved(s.savedSlot);
+        mcHostSlotSaved(s.savedSlot, s.replaces);
     mcHostSaveStep("ended");
 }
 
@@ -656,7 +658,8 @@ inline int32_t iosMcMkDir(int32_t device, int32_t verbose, const char* dir) {
     std::error_code ec;
     if (std::filesystem::exists(p, ec))
         return kMcHostExists;
-    if ((platform::pcSaveUiEnabled() || platform::coopSession()) && p.parent_path() == mcHostRoot())
+    if ((platform::pcSaveUiEnabled() || platform::coopSession() || platform::onlineOn()) &&
+        p.parent_path() == mcHostRoot())
         std::filesystem::create_directories(p.parent_path(), ec);
     if (!std::filesystem::is_directory(p.parent_path(), ec))
         return kMcHostNoEntry;

@@ -437,6 +437,25 @@ endif()
 set(BUILD_SHARED_LIBS ON)
 FetchContent_MakeAvailable(libdatachannel)
 set(BUILD_SHARED_LIBS OFF)
+# libjuice gives a connection up after 39.5 s of checks, spaced ever further apart. A guest waits longer than that for
+# the host to paste its reply, and both ends must be sending when it does: checks are at most 2 s apart and go on for
+# 10 minutes. The changed file is a copy in the build folder; the fetched source stays as it is.
+file(READ "${libdatachannel_SOURCE_DIR}/deps/libjuice/src/agent.c" _aom_juice)
+set(_aom_juice_was "${_aom_juice}")
+string(REPLACE "entry->retransmission_timeout *= 2;"
+    "if (entry->type != AGENT_STUN_ENTRY_TYPE_CHECK || entry->retransmission_timeout < 2000) entry->retransmission_timeout *= 2;"
+    _aom_juice "${_aom_juice}")
+string(REPLACE "MAX_STUN_CHECK_RETRANSMISSION_COUNT" "300" _aom_juice_done "${_aom_juice}")
+if(_aom_juice STREQUAL _aom_juice_was OR _aom_juice_done STREQUAL _aom_juice)
+    message(FATAL_ERROR "libjuice's agent.c has changed: its connection check timing (above) no longer applies")
+endif()
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/juice_patched/agent.c CONTENT "${_aom_juice_done}" @ONLY)
+get_target_property(_aom_juice_sources juice-static SOURCES)
+list(TRANSFORM _aom_juice_sources REPLACE "^(.*/)?agent\\.c$" "${CMAKE_BINARY_DIR}/juice_patched/agent.c")
+if(NOT "${CMAKE_BINARY_DIR}/juice_patched/agent.c" IN_LIST _aom_juice_sources)
+    message(FATAL_ERROR "libjuice's agent.c is not in juice-static's sources")
+endif()
+set_target_properties(juice-static PROPERTIES SOURCES "${_aom_juice_sources}")
 # Only the static library is linked; the shared one stays out of ALL.
 set_target_properties(datachannel PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
@@ -612,6 +631,7 @@ endif()
 option(AOM_ANDROID_APK "Android: build the game as libmain.so for the APK, not a shell executable" OFF)
 # Online co-op network layer (docs/online_protocol.md); also built alone as test_net.
 set(AOM_NET_SOURCES
+    src/kernel/platform/net_invite_backend.cpp
     src/kernel/platform/net_codec_backend.cpp
     src/kernel/platform/net_transport_backend.cpp
     src/kernel/platform/net_session_backend.cpp
@@ -627,6 +647,7 @@ set(AOM_UPDATE_SOURCES
 set(AOM_GAME_SOURCES
     src/main.cpp
     src/kernel/platform/net_online_backend.cpp
+    src/kernel/platform/net_window_backend.cpp
     src/kernel/sound/stb_vorbis_impl.cpp
     src/kernel/sound/dr_mp3_impl.cpp
     src/kernel/memory/ps2_memory.cpp
@@ -1003,7 +1024,7 @@ set(AOM_MOD_HOOK_HEADER ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/platform/mod_hook
 if(MSVC)
     target_compile_options(awakening_of_mono PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/FI${AOM_MOD_HOOK_HEADER}>)
 else()
-    target_compile_options(awakening_of_mono PRIVATE "SHELL:-include ${AOM_MOD_HOOK_HEADER}")
+    target_compile_options(awakening_of_mono PRIVATE "SHELL:-include \"${AOM_MOD_HOOK_HEADER}\"")
 endif()
 target_sources(awakening_of_mono PRIVATE src/kernel/platform/mod_hook_lua_backend.cpp)
 target_compile_definitions(awakening_of_mono PRIVATE AOM_MOD_HOOKS=$<BOOL:${AOM_MOD_HOOKS}>)
@@ -1043,7 +1064,7 @@ target_include_directories(test_kernel PRIVATE ${CMAKE_BINARY_DIR}/generated ${A
 if(MSVC)
     target_compile_options(test_kernel PRIVATE /FI${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mod_hook_off.h)
 else()
-    target_compile_options(test_kernel PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mod_hook_off.h")
+    target_compile_options(test_kernel PRIVATE "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mod_hook_off.h\"")
 endif()
 if(MSVC)
     # Lua is C and raises errors by longjmp, which MSVC unwinds like an exception. Under /EHsc the C++ functions

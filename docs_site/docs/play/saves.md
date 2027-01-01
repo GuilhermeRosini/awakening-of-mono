@@ -26,7 +26,7 @@ from the old one. The in-game update keeps them.
 | Name | Holds |
 |---|---|
 | `aom_settings.ini` | Every option, one per line, each with a line describing it. Options writes it; some settings, such as `mouse_look` and some of co-op's, are set only here |
-| `saves` | The saves. The save and load screens show ten saves a page, on ten pages; co-op keeps its own saves in `saves/coop` |
+| `saves` | The saves. The save and load screens show ten saves a page, on ten pages; co-op keeps its own saves in `saves/coop`, and online co-op in `saves/online` |
 | `aom_records.ini` | The [Records page](extras/records.md) and Boss Rush times, across every save; `aom_records_modded.ini` the times made with mods on |
 | `aom_stats.ini` | The [Stats](extras/stats.md) counts, across every save; `aom_stats_modded.ini` those made with mods on |
 | `aom_achievements.ini` | Each [achievement](extras/achievements.md) earned, and when |
